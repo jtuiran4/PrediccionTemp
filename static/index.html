@@ -1,0 +1,961 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Predicción de Temperatura Juan Tuirán - Juan Martínez</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:         #f1f5f9;
+      --surface:    #ffffff;
+      --card:       #ffffff;
+      --card-hover: #f8fafc;
+      --border:     #e2e8f0;
+      --border-act: #cbd5e1;
+      --text:       #0f172a;
+      --muted:      #64748b;
+      --subtle:     #94a3b8;
+      --accent:     #4f46e5;
+      --accent-dim: rgba(79,70,229,0.08);
+      --accent-glow:rgba(79,70,229,0.18);
+      --cyan:       #0891b2;
+      --cyan-dim:   rgba(8,145,178,0.08);
+      --alta:       #e11d48;
+      --alta-dim:   rgba(225,29,72,0.07);
+      --baja:       #2563eb;
+      --baja-dim:   rgba(37,99,235,0.07);
+      --green:      #059669;
+      --green-dim:  rgba(5,150,105,0.08);
+      --amber:      #d97706;
+      --shadow-sm:  0 1px 3px rgba(0,0,0,.07), 0 1px 2px rgba(0,0,0,.05);
+      --shadow-md:  0 4px 12px rgba(0,0,0,.08), 0 2px 6px rgba(0,0,0,.05);
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ── Topbar ──────────────────────────────────────────── */
+    .topbar {
+      position: sticky; top: 0; z-index: 100;
+      background: rgba(255,255,255,0.92);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border);
+      padding: 0 2rem;
+      height: 56px;
+      display: flex; align-items: center; justify-content: space-between;
+      box-shadow: var(--shadow-sm);
+    }
+    .topbar-brand {
+      display: flex; align-items: center; gap: .6rem;
+    }
+    .brand-icon {
+      width: 28px; height: 28px;
+      background: linear-gradient(135deg, var(--accent), var(--cyan));
+      border-radius: 7px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: .75rem; font-weight: 800; color: #fff;
+    }
+    .brand-name {
+      font-size: .95rem; font-weight: 700;
+      color: var(--text);
+      letter-spacing: -.01em;
+    }
+    .topbar-meta {
+      display: flex; align-items: center; gap: 1.2rem;
+    }
+    .status-dot {
+      display: flex; align-items: center; gap: .4rem;
+      font-size: .78rem; color: var(--muted);
+    }
+    .dot {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 0 2px rgba(5,150,105,.2);
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+      0%,100% { opacity: 1; } 50% { opacity: .5; }
+    }
+    .tag {
+      font-size: .72rem; font-weight: 600; letter-spacing: .04em;
+      padding: .2rem .6rem; border-radius: 4px;
+      background: var(--accent-dim); color: var(--accent);
+      border: 1px solid rgba(79,70,229,0.15);
+    }
+
+    /* ── Layout principal ────────────────────────────────── */
+    .page {
+      max-width: 1280px; margin: 0 auto;
+      padding: 2rem 2rem 4rem;
+    }
+
+    .page-header { margin-bottom: 2rem; }
+    .page-header h1 {
+      font-size: 1.5rem; font-weight: 700; letter-spacing: -.02em;
+      color: var(--text);
+    }
+    .page-header p { font-size: .875rem; color: var(--muted); margin-top: .3rem; }
+
+    .grid-main {
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 1.25rem;
+      align-items: start;
+    }
+    .col-right { display: flex; flex-direction: column; gap: 1.25rem; }
+
+    /* ── Card base ───────────────────────────────────────── */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.5rem;
+      box-shadow: var(--shadow-sm);
+      transition: border-color .2s, box-shadow .2s;
+    }
+    .card:hover { border-color: var(--border-act); box-shadow: var(--shadow-md); }
+
+    .card-header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 1.4rem;
+    }
+    .card-title {
+      font-size: .72rem; font-weight: 700;
+      text-transform: uppercase; letter-spacing: .08em;
+      color: var(--muted);
+    }
+    .card-badge {
+      font-size: .68rem; font-weight: 600;
+      padding: .18rem .55rem; border-radius: 4px;
+      background: var(--green-dim); color: var(--green);
+      border: 1px solid rgba(5,150,105,.15);
+    }
+
+    /* ── Formulario ──────────────────────────────────────── */
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .85rem; }
+    .field { display: flex; flex-direction: column; gap: .4rem; }
+    .field.full { grid-column: 1 / -1; }
+
+    label {
+      font-size: .75rem; font-weight: 600;
+      color: var(--muted); letter-spacing: .02em;
+    }
+    .input-wrap { position: relative; }
+    .input-unit {
+      position: absolute; right: .75rem; top: 50%; transform: translateY(-50%);
+      font-size: .75rem; color: var(--subtle); pointer-events: none;
+    }
+
+    input[type=number] {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      padding: .6rem .75rem;
+      font-size: .88rem; font-family: inherit;
+      outline: none;
+      transition: border-color .15s, box-shadow .15s, background .15s;
+      -moz-appearance: textfield;
+    }
+    input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; }
+    input[type=number]:focus {
+      border-color: var(--accent);
+      background: #fff;
+      box-shadow: 0 0 0 3px var(--accent-glow);
+    }
+
+    /* Slider */
+    .slider-section { margin-top: .3rem; }
+    .slider-header {
+      display: flex; justify-content: space-between; align-items: baseline;
+      margin-bottom: .6rem;
+    }
+    .slider-label { font-size: .75rem; color: var(--muted); font-weight: 500; }
+    .slider-value {
+      font-size: 1.1rem; font-weight: 700;
+      color: var(--text); letter-spacing: -.02em;
+    }
+    .slider-unit { font-size: .72rem; color: var(--muted); font-weight: 400; margin-left: .2rem; }
+
+    input[type=range] {
+      width: 100%; height: 4px;
+      appearance: none; -webkit-appearance: none;
+      background: var(--border);
+      border-radius: 999px; outline: none; cursor: pointer;
+      margin-bottom: .5rem;
+    }
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 17px; height: 17px;
+      border-radius: 50%;
+      background: #fff;
+      border: 2px solid var(--accent);
+      box-shadow: 0 1px 4px rgba(79,70,229,.3);
+    }
+    input[type=range]::-webkit-slider-runnable-track {
+      height: 4px;
+      border-radius: 999px;
+    }
+    .slider-ticks {
+      display: flex; justify-content: space-between;
+      font-size: .68rem; color: var(--subtle);
+    }
+
+    /* Btn */
+    .btn {
+      margin-top: 1.2rem; width: 100%;
+      padding: .72rem 1rem;
+      border: none; border-radius: 9px;
+      background: linear-gradient(135deg, var(--accent) 0%, #6366f1 100%);
+      color: #fff;
+      font-size: .875rem; font-weight: 600; font-family: inherit;
+      cursor: pointer; letter-spacing: .01em;
+      box-shadow: 0 2px 8px rgba(79,70,229,.3);
+      transition: opacity .15s, transform .1s, box-shadow .15s;
+    }
+    .btn:hover { opacity: .92; box-shadow: 0 4px 16px rgba(79,70,229,.35); }
+    .btn:active { transform: scale(.99); }
+    .btn:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+    .btn-inner { display: flex; align-items: center; justify-content: center; gap: .5rem; }
+    .btn-spinner {
+      width: 14px; height: 14px;
+      border: 2px solid rgba(255,255,255,.35);
+      border-top-color: #fff;
+      border-radius: 50%;
+      animation: spin .6s linear infinite;
+      display: none;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Error */
+    .error-msg {
+      margin-top: .75rem; padding: .65rem .9rem;
+      background: var(--alta-dim); border: 1px solid rgba(225,29,72,.2);
+      border-radius: 8px; color: var(--alta);
+      font-size: .8rem; display: none;
+    }
+
+    /* ── Panel de resultado ──────────────────────────────── */
+    #resultado { display: none; }
+
+    .result-hero {
+      display: flex; align-items: center; gap: 1.25rem;
+      padding: 1.25rem;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      margin-bottom: 1.25rem;
+    }
+    .result-icon {
+      width: 56px; height: 56px; flex-shrink: 0;
+      border-radius: 14px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.6rem;
+    }
+    .result-icon.alta { background: var(--alta-dim); }
+    .result-icon.baja { background: var(--baja-dim); }
+
+    .result-label {
+      font-size: .72rem; font-weight: 700; letter-spacing: .08em;
+      text-transform: uppercase; color: var(--muted); margin-bottom: .25rem;
+    }
+    .result-class {
+      font-size: 1.5rem; font-weight: 800; letter-spacing: -.02em;
+    }
+    .result-class.alta { color: var(--alta); }
+    .result-class.baja { color: var(--baja); }
+    .result-sub { font-size: .78rem; color: var(--muted); margin-top: .2rem; }
+
+    .result-pill {
+      margin-left: auto; flex-shrink: 0;
+      padding: .4rem 1rem;
+      border-radius: 999px;
+      font-size: .8rem; font-weight: 700; letter-spacing: .04em;
+      text-transform: uppercase;
+    }
+    .result-pill.alta {
+      background: var(--alta-dim); color: var(--alta);
+      border: 1px solid rgba(225,29,72,.2);
+    }
+    .result-pill.baja {
+      background: var(--baja-dim); color: var(--baja);
+      border: 1px solid rgba(37,99,235,.2);
+    }
+
+    /* Barras de probabilidad */
+    .prob-row { margin-bottom: .8rem; }
+    .prob-header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: .4rem;
+    }
+    .prob-name { font-size: .8rem; color: var(--muted); }
+    .prob-pct  { font-size: .85rem; font-weight: 700; }
+    .prob-track {
+      height: 7px; background: var(--border);
+      border-radius: 999px; overflow: hidden;
+    }
+    .prob-fill {
+      height: 100%; border-radius: 999px;
+      transition: width .6s cubic-bezier(.4,0,.2,1);
+    }
+    .prob-fill.alta { background: linear-gradient(90deg, #e11d48, #fb7185); }
+    .prob-fill.baja { background: linear-gradient(90deg, #2563eb, #60a5fa); }
+
+    /* ── Metricas ────────────────────────────────────────── */
+    .metrics-row {
+      display: grid; grid-template-columns: repeat(5,1fr); gap: .75rem;
+    }
+    .metric-card {
+      background: var(--bg); border: 1px solid var(--border);
+      border-radius: 10px; padding: .9rem .75rem; text-align: center;
+      transition: border-color .2s, background .2s, box-shadow .2s;
+    }
+    .metric-card:hover { background: #fff; border-color: var(--border-act); box-shadow: var(--shadow-sm); }
+    .metric-val {
+      font-size: 1.25rem; font-weight: 800; letter-spacing: -.02em;
+      color: var(--accent);
+    }
+    .metric-label {
+      font-size: .65rem; font-weight: 600; letter-spacing: .07em;
+      text-transform: uppercase; color: var(--muted); margin-top: .35rem;
+    }
+
+    /* Divisor */
+    .divider {
+      height: 1px; background: var(--border); margin: 1.4rem 0;
+    }
+
+    /* ── Confusion matrix ────────────────────────────────── */
+    .section-title {
+      font-size: .72rem; font-weight: 700; text-transform: uppercase;
+      letter-spacing: .08em; color: var(--muted); margin-bottom: 1rem;
+    }
+
+    .cm-container { display: flex; gap: 2rem; align-items: flex-start; flex-wrap: wrap; }
+    .cm-grid {
+      display: grid; grid-template-columns: 80px 1fr 1fr;
+      gap: 5px; font-size: .78rem;
+    }
+    .cm-cell {
+      display: flex; align-items: center; justify-content: center;
+      border-radius: 8px; padding: .7rem .5rem;
+      font-weight: 700;
+    }
+    .cm-axis { color: var(--muted); font-size: .7rem; font-weight: 600; }
+    .cm-TN, .cm-TP {
+      background: rgba(79,70,229,.08); color: var(--accent);
+      border: 1px solid rgba(79,70,229,.15);
+    }
+    .cm-FP, .cm-FN {
+      background: var(--alta-dim); color: var(--alta);
+      border: 1px solid rgba(225,29,72,.15);
+    }
+
+    .cm-legend { display: flex; flex-direction: column; gap: .6rem; }
+    .cm-leg-item { display: flex; align-items: center; gap: .5rem; font-size: .76rem; color: var(--muted); }
+    .cm-leg-dot { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
+
+    /* ── Coeficientes ────────────────────────────────────── */
+    .coef-list { display: flex; flex-direction: column; gap: .55rem; }
+    .coef-row  { display: flex; align-items: center; gap: .75rem; }
+    .coef-name {
+      min-width: 136px; font-size: .77rem; color: var(--muted);
+      font-family: 'Courier New', monospace;
+    }
+    .coef-bar-track {
+      flex: 1; height: 6px; background: var(--border);
+      border-radius: 999px; position: relative; overflow: visible;
+    }
+    .coef-bar-fill {
+      position: absolute; height: 100%;
+      border-radius: 999px; top: 0;
+      transition: width .5s ease;
+    }
+    .coef-val {
+      min-width: 52px; text-align: right;
+      font-size: .77rem; font-weight: 700;
+      font-family: 'Courier New', monospace;
+    }
+
+    /* ── Galeria ─────────────────────────────────────────── */
+    .gallery-section { margin-top: 2.5rem; }
+    .gallery-section .card-title { margin-bottom: 1.2rem; display: block; }
+
+    .tab-row {
+      display: flex; gap: .4rem; margin-bottom: 1.4rem;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 0;
+    }
+    .tab-btn {
+      padding: .45rem .9rem;
+      font-size: .78rem; font-weight: 600; font-family: inherit;
+      color: var(--muted); background: none; border: none;
+      border-bottom: 2px solid transparent;
+      margin-bottom: -1px; cursor: pointer;
+      transition: color .15s, border-color .15s;
+      letter-spacing: .02em;
+    }
+    .tab-btn:hover { color: var(--text); }
+    .tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    .gallery-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 1rem;
+    }
+    .gallery-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px; overflow: hidden;
+      cursor: pointer;
+      transition: border-color .2s, transform .2s, box-shadow .2s;
+    }
+    .gallery-item:hover {
+      border-color: var(--border-act);
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-md);
+    }
+    .gallery-img {
+      width: 100%; aspect-ratio: 16/9; object-fit: cover;
+      display: block; background: var(--bg);
+    }
+    .gallery-caption {
+      padding: .6rem .8rem;
+      font-size: .75rem; color: var(--muted); font-weight: 500;
+      border-top: 1px solid var(--border);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+
+    /* Lightbox */
+    .lightbox {
+      position: fixed; inset: 0; z-index: 999;
+      background: rgba(15,23,42,.75);
+      backdrop-filter: blur(10px);
+      display: none; align-items: center; justify-content: center;
+      padding: 2rem;
+    }
+    .lightbox.open { display: flex; }
+    .lightbox-inner {
+      position: relative; max-width: 1100px; width: 100%;
+    }
+    .lightbox-img {
+      width: 100%; border-radius: 10px;
+      border: 1px solid rgba(255,255,255,.15);
+      box-shadow: 0 24px 60px rgba(0,0,0,.4);
+    }
+    .lightbox-caption {
+      text-align: center; margin-top: .75rem;
+      font-size: .82rem; color: rgba(255,255,255,.6);
+    }
+    .lightbox-close {
+      position: absolute; top: -2.5rem; right: 0;
+      background: none; border: none; color: rgba(255,255,255,.6);
+      font-size: 1.4rem; cursor: pointer; line-height: 1;
+      transition: color .15s;
+    }
+    .lightbox-close:hover { color: #fff; }
+    .lightbox-nav {
+      position: absolute; top: 50%; transform: translateY(-50%);
+      background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.2);
+      border-radius: 8px; color: #fff; font-size: 1.2rem;
+      cursor: pointer; padding: .5rem .8rem;
+      transition: background .15s;
+    }
+    .lightbox-nav:hover { background: rgba(255,255,255,.2); }
+    .lightbox-nav.prev { left: -3.5rem; }
+    .lightbox-nav.next { right: -3.5rem; }
+
+    /* ── Footer ──────────────────────────────────────────── */
+    .footer {
+      text-align: center; margin-top: 3rem;
+      font-size: .75rem; color: var(--subtle);
+    }
+
+    /* ── Responsive ──────────────────────────────────────── */
+    @media (max-width: 900px) {
+      .grid-main { grid-template-columns: 1fr; }
+      .metrics-row { grid-template-columns: repeat(3,1fr); }
+      .topbar-meta .tag { display: none; }
+    }
+    @media (max-width: 500px) {
+      .page { padding: 1.25rem 1rem 3rem; }
+      .metrics-row { grid-template-columns: repeat(2,1fr); }
+      .form-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── Topbar ──────────────────────────────────────────────────────────── -->
+<header class="topbar">
+  <div class="topbar-brand">
+    <span class="brand-name">Predicción de Temperatura - Juan Tuirán y Juan Martínez</span>
+  </div>
+  <div class="topbar-meta">
+  </div>
+</header>
+
+<!-- ── Pagina ───────────────────────────────────────────────────────────── -->
+<main class="page">
+
+  <div class="page-header">
+    <h1>Prediccion de Temperatura</h1>
+    <p>Regresion Logistica Binaria &mdash; Dataset Khulna, Bangladesh 2014&ndash;2022 &middot; 78,138 registros horarios</p>
+  </div>
+
+  <div class="grid-main">
+
+    <!-- ── COLUMNA IZQUIERDA ── -->
+    <div>
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Parametros de entrada</span>
+          <span class="card-badge">Modelo listo</span>
+        </div>
+
+        <div class="form-grid">
+          <div class="field">
+            <label>Año</label>
+            <div class="input-wrap">
+              <input type="number" id="year" value="2022" min="2014" max="2030" />
+            </div>
+          </div>
+          <div class="field">
+            <label>Mes</label>
+            <div class="input-wrap">
+              <input type="number" id="month" value="6" min="1" max="12" />
+              <span class="input-unit">1–12</span>
+            </div>
+          </div>
+          <div class="field">
+            <label>Dia</label>
+            <div class="input-wrap">
+              <input type="number" id="day" value="15" min="1" max="31" />
+              <span class="input-unit">1–31</span>
+            </div>
+          </div>
+          <div class="field">
+            <label>Hora</label>
+            <div class="input-wrap">
+              <input type="number" id="hour" value="12" min="0" max="23" />
+              <span class="input-unit">0–23</span>
+            </div>
+          </div>
+
+          <div class="field full">
+            <label>Irradiancia solar</label>
+            <div class="slider-section">
+              <div class="slider-header">
+                <span class="slider-label">Intensidad solar &mdash; 0 W/m&sup2; = noche</span>
+                <span>
+                  <span class="slider-value" id="irr-disp">500</span>
+                  <span class="slider-unit">W/m&sup2;</span>
+                </span>
+              </div>
+              <input type="range" id="irradiance_slider" min="0" max="970" step="1" value="500"
+                oninput="syncSlider(this.value)" />
+              <div class="slider-ticks">
+                <span>0</span><span>242</span><span>485</span><span>727</span><span>970</span>
+              </div>
+            </div>
+            <div class="input-wrap" style="margin-top:.5rem">
+              <input type="number" id="irradiance" value="500" min="0" max="970"
+                oninput="syncInput(this.value)" />
+              <span class="input-unit">W/m&sup2;</span>
+            </div>
+          </div>
+        </div>
+
+        <button class="btn" id="btn" onclick="predecir()">
+          <div class="btn-inner">
+            <div class="btn-spinner" id="spinner"></div>
+            <span id="btn-text">Ejecutar prediccion</span>
+          </div>
+        </button>
+        <div class="error-msg" id="error"></div>
+      </div>
+    </div>
+
+    <!-- ── COLUMNA DERECHA ── -->
+    <div class="col-right">
+
+      <!-- Resultado -->
+      <div class="card" id="resultado">
+        <div class="card-header">
+          <span class="card-title">Resultado de la prediccion</span>
+        </div>
+
+        <div class="result-hero">
+          <div class="result-icon" id="res-icon">🌡️</div>
+          <div>
+            <div class="result-label">Clasificacion</div>
+            <div class="result-class" id="res-class">—</div>
+            <div class="result-sub" id="res-sub"></div>
+          </div>
+          <div class="result-pill" id="res-pill">—</div>
+        </div>
+
+        <div class="prob-row">
+          <div class="prob-header">
+            <span class="prob-name">Temperatura Baja &nbsp;<span style="color:var(--subtle);font-size:.72rem">&lt; <span id="umbral-lo">26.66</span> °C</span></span>
+            <span class="prob-pct" id="pct-baja" style="color:var(--baja)">—</span>
+          </div>
+          <div class="prob-track"><div class="prob-fill baja" id="bar-baja" style="width:0%"></div></div>
+        </div>
+        <div class="prob-row">
+          <div class="prob-header">
+            <span class="prob-name">Temperatura Alta &nbsp;<span style="color:var(--subtle);font-size:.72rem">&ge; <span id="umbral-hi">26.66</span> °C</span></span>
+            <span class="prob-pct" id="pct-alta" style="color:var(--alta)">—</span>
+          </div>
+          <div class="prob-track"><div class="prob-fill alta" id="bar-alta" style="width:0%"></div></div>
+        </div>
+      </div>
+
+      <!-- Metricas del modelo -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Rendimiento del modelo</span>
+          <span class="card-badge">Test set · 15,628 muestras</span>
+        </div>
+
+        <div class="metrics-row">
+          <div class="metric-card">
+            <div class="metric-val" id="m-acc">—</div>
+            <div class="metric-label">Accuracy</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-val" id="m-prec">—</div>
+            <div class="metric-label">Precision</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-val" id="m-rec">—</div>
+            <div class="metric-label">Recall</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-val" id="m-f1">—</div>
+            <div class="metric-label">F1-Score</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-val" id="m-auc">—</div>
+            <div class="metric-label">ROC-AUC</div>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <!-- Matriz de confusion -->
+        <div class="section-title">Matriz de Confusion</div>
+        <div class="cm-container">
+          <div class="cm-grid" id="cm-grid"></div>
+          <div class="cm-legend">
+            <div class="cm-leg-item">
+              <div class="cm-leg-dot" style="background:rgba(79,70,229,.4)"></div>
+              Correctas (TP / TN)
+            </div>
+            <div class="cm-leg-item">
+              <div class="cm-leg-dot" style="background:rgba(225,29,72,.4)"></div>
+              Errores (FP / FN)
+            </div>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <!-- Coeficientes -->
+        <div class="section-title">Coeficientes del modelo</div>
+        <div class="coef-list" id="coef-list"></div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ── GALERÍA DE GRÁFICAS ── -->
+  <section class="gallery-section">
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Visualizaciones del análisis</span>
+        <span class="card-badge" id="graf-count">Cargando...</span>
+      </div>
+
+      <div class="tab-row">
+        <button class="tab-btn active" onclick="switchTab('eda', this)">Análisis Exploratorio</button>
+        <button class="tab-btn" onclick="switchTab('eval', this)">Evaluación del Modelo</button>
+      </div>
+
+      <div class="tab-panel active" id="tab-eda">
+        <div class="gallery-grid" id="grid-eda"></div>
+      </div>
+      <div class="tab-panel" id="tab-eval">
+        <div class="gallery-grid" id="grid-eval"></div>
+      </div>
+    </div>
+  </section>
+
+<!-- ── Lightbox ── -->
+<div class="lightbox" id="lightbox" onclick="closeLightbox(event)">
+  <div class="lightbox-inner">
+    <button class="lightbox-close" onclick="closeLightboxBtn()">&#x2715;</button>
+    <button class="lightbox-nav prev" onclick="navLightbox(-1)">&#x2039;</button>
+    <button class="lightbox-nav next" onclick="navLightbox(+1)">&#x203a;</button>
+    <img class="lightbox-img" id="lb-img" src="" alt="" />
+    <div class="lightbox-caption" id="lb-caption"></div>
+  </div>
+</div>
+
+<script>
+const API = "";
+
+/* ── Sincronizacion slider / input ─────────────────────── */
+function syncSlider(v) {
+  document.getElementById("irradiance").value = v;
+  document.getElementById("irr-disp").textContent = v;
+}
+function syncInput(v) {
+  document.getElementById("irradiance_slider").value = v;
+  document.getElementById("irr-disp").textContent = v;
+}
+
+/* ── Carga de metricas al inicio ───────────────────────── */
+async function cargarMetricas() {
+  try {
+    const r = await fetch(`${API}/metrics`);
+    const d = await r.json();
+
+    document.getElementById("m-acc").textContent  = pct(d.metricas.accuracy);
+    document.getElementById("m-prec").textContent = pct(d.metricas.precision);
+    document.getElementById("m-rec").textContent  = pct(d.metricas.recall);
+    document.getElementById("m-f1").textContent   = d.metricas.f1_score.toFixed(4);
+    document.getElementById("m-auc").textContent  = d.metricas.roc_auc.toFixed(4);
+
+    const u = d.umbral_clasificacion_C.toFixed(2);
+    document.getElementById("umbral-lo").textContent = u;
+    document.getElementById("umbral-hi").textContent = u;
+
+    renderCM(d.confusion_matrix);
+    renderCoefs();
+  } catch(e) {
+    console.error("No se pudieron cargar metricas:", e);
+  }
+}
+
+/* ── Matriz de confusion ───────────────────────────────── */
+function renderCM(cm) {
+  const TN = cm[0][0], FP = cm[0][1], FN = cm[1][0], TP = cm[1][1];
+  document.getElementById("cm-grid").innerHTML = `
+    <div class="cm-cell"></div>
+    <div class="cm-cell cm-axis" style="font-size:.68rem">Pred Baja</div>
+    <div class="cm-cell cm-axis" style="font-size:.68rem">Pred Alta</div>
+    <div class="cm-cell cm-axis">Real Baja</div>
+    <div class="cm-cell cm-TN">${TN.toLocaleString()}</div>
+    <div class="cm-cell cm-FP">${FP.toLocaleString()}</div>
+    <div class="cm-cell cm-axis">Real Alta</div>
+    <div class="cm-cell cm-FN">${FN.toLocaleString()}</div>
+    <div class="cm-cell cm-TP">${TP.toLocaleString()}</div>
+  `;
+}
+
+/* ── Coeficientes ──────────────────────────────────────── */
+function renderCoefs() {
+  const coefs = {
+    "Irradiance":      1.0108,
+    "hour_sin":       -1.7235,
+    "month_cos":      -2.9759,
+    "hour_cos":       -1.4847,
+    "irr_x_hour_sin":  0.4157,
+    "month_sin":      -0.5357,
+    "is_daytime":      0.2869,
+    "Year":           -0.1649,
+    "Day":            -0.1048,
+  };
+  const maxAbs = Math.max(...Object.values(coefs).map(Math.abs));
+  document.getElementById("coef-list").innerHTML = Object.entries(coefs).map(([name, val]) => {
+    const w    = Math.abs(val) / maxAbs * 42;
+    const pos  = val >= 0;
+    const col  = pos ? "var(--alta)" : "var(--baja)";
+    const left = pos ? "50%" : `${50 - w}%`;
+    return `
+      <div class="coef-row">
+        <span class="coef-name">${name}</span>
+        <div class="coef-bar-track">
+          <div class="coef-bar-fill" style="width:${w}%;left:${left};background:${col}"></div>
+        </div>
+        <span class="coef-val" style="color:${col}">${pos ? "+" : ""}${val.toFixed(3)}</span>
+      </div>`;
+  }).join("");
+}
+
+/* ── Prediccion ─────────────────────────────────────────── */
+async function predecir() {
+  const btn     = document.getElementById("btn");
+  const spinner = document.getElementById("spinner");
+  const btnText = document.getElementById("btn-text");
+  const errEl   = document.getElementById("error");
+
+  errEl.style.display = "none";
+  btn.disabled = true;
+  spinner.style.display = "block";
+  btnText.textContent = "Calculando...";
+
+  const body = {
+    year:       +document.getElementById("year").value,
+    month:      +document.getElementById("month").value,
+    day:        +document.getElementById("day").value,
+    hour:       +document.getElementById("hour").value,
+    irradiance: +document.getElementById("irradiance").value
+  };
+
+  try {
+    const r = await fetch(`${API}/predict`, {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify(body)
+    });
+    const d = await r.json();
+
+    if (!r.ok) {
+      errEl.textContent = Array.isArray(d.error) ? d.error.join(" · ") : d.error;
+      errEl.style.display = "block";
+      return;
+    }
+
+    const p      = d.prediccion;
+    const esAlta = p.clase === 1;
+    const cls    = esAlta ? "alta" : "baja";
+
+    document.getElementById("res-icon").textContent = esAlta ? "🔴" : "🔵";
+    document.getElementById("res-icon").className   = `result-icon ${cls}`;
+
+    const resClass = document.getElementById("res-class");
+    resClass.textContent = esAlta ? "Temperatura Alta" : "Temperatura Baja";
+    resClass.className   = `result-class ${cls}`;
+
+    document.getElementById("res-sub").textContent =
+      `Umbral: ${p.umbral_C} °C  ·  ${body.hour}:00 h  ·  ${body.irradiance} W/m²`;
+
+    const pill = document.getElementById("res-pill");
+    pill.textContent = p.etiqueta.toUpperCase();
+    pill.className   = `result-pill ${cls}`;
+
+    document.getElementById("pct-baja").textContent = pct(p.prob_baja);
+    document.getElementById("pct-alta").textContent = pct(p.prob_alta);
+    document.getElementById("bar-baja").style.width = (p.prob_baja * 100) + "%";
+    document.getElementById("bar-alta").style.width = (p.prob_alta * 100) + "%";
+
+    const res = document.getElementById("resultado");
+    res.style.display = "block";
+    res.scrollIntoView({ behavior: "smooth", block: "nearest" });
+
+  } catch(e) {
+    errEl.textContent = "Error de conexion con la API.";
+    errEl.style.display = "block";
+  } finally {
+    btn.disabled = false;
+    spinner.style.display = "none";
+    btnText.textContent = "Ejecutar prediccion";
+  }
+}
+
+function pct(v) { return (v * 100).toFixed(2) + "%"; }
+
+/* ── Galería ────────────────────────────────────────────── */
+const GRAFICAS_EDA = [
+  { file: "01_distribucion_temperatura.png", label: "Distribución de Temperatura" },
+  { file: "02_distribucion_irradiancia.png", label: "Distribución de Irradiancia" },
+  { file: "03_correlaciones.png",            label: "Matriz de Correlaciones" },
+  { file: "04_temp_por_hora.png",            label: "Temperatura promedio por Hora" },
+  { file: "05_temp_por_mes.png",             label: "Temperatura promedio por Mes" },
+  { file: "06_scatter_irrad_temp.png",       label: "Irradiancia vs Temperatura" },
+  { file: "07_balance_clases.png",           label: "Balance de Clases" },
+  { file: "08_temp_por_anio.png",            label: "Temperatura promedio por Año" },
+  { file: "09_heatmap_hora_mes.png",         label: "Heatmap Hora × Mes" },
+];
+const GRAFICAS_EVAL = [
+  { file: "10_matriz_confusion.png", label: "Matriz de Confusión" },
+  { file: "11_curva_roc.png",        label: "Curva ROC" },
+  { file: "12_coeficientes.png",     label: "Coeficientes del Modelo" },
+];
+
+let lbIndex = 0;
+let lbFiles = [];
+
+function cargarGraficas() {
+  renderGrid("grid-eda",  GRAFICAS_EDA);
+  renderGrid("grid-eval", GRAFICAS_EVAL);
+  const total = GRAFICAS_EDA.length + GRAFICAS_EVAL.length;
+  document.getElementById("graf-count").textContent = `${total} gráficas`;
+}
+
+function renderGrid(gridId, items) {
+  const grid = document.getElementById(gridId);
+  grid.innerHTML = items.map((item, i) => `
+    <div class="gallery-item" onclick="openLightbox(${i}, '${gridId}')">
+      <img class="gallery-img" src="/graficas/${item.file}" alt="${item.label}" loading="lazy" />
+      <div class="gallery-caption">${item.label}</div>
+    </div>
+  `).join("");
+}
+
+function openLightbox(idx, gridId) {
+  const isEda = gridId === "grid-eda";
+  lbFiles  = isEda ? GRAFICAS_EDA : GRAFICAS_EVAL;
+  lbIndex  = idx;
+  setLightboxImage(lbFiles[lbIndex]);
+  document.getElementById("lightbox").classList.add("open");
+  document.body.style.overflow = "hidden";
+}
+
+function setLightboxImage(item) {
+  document.getElementById("lb-img").src              = `/graficas/${item.file}`;
+  document.getElementById("lb-caption").textContent  = item.label;
+}
+
+function navLightbox(dir) {
+  lbIndex = (lbIndex + dir + lbFiles.length) % lbFiles.length;
+  setLightboxImage(lbFiles[lbIndex]);
+}
+
+
+function closeLightbox(e) {
+  if (e.target === document.getElementById("lightbox")) closeLightboxBtn();
+}
+function closeLightboxBtn() {
+  document.getElementById("lightbox").classList.remove("open");
+  document.body.style.overflow = "";
+}
+
+document.addEventListener("keydown", e => {
+  const lb = document.getElementById("lightbox");
+  if (!lb.classList.contains("open")) return;
+  if (e.key === "ArrowRight") navLightbox(+1);
+  if (e.key === "ArrowLeft")  navLightbox(-1);
+  if (e.key === "Escape")     closeLightboxBtn();
+});
+
+function switchTab(name, btn) {
+  document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+  document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+  btn.classList.add("active");
+  document.getElementById(`tab-${name}`).classList.add("active");
+}
+
+cargarMetricas();
+cargarGraficas();
+</script>
+</body>
+</html>
